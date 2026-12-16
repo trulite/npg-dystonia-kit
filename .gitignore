@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+data/
+demo_*.csv
+*.html
+shokz_wavs/
+.DS_Store
