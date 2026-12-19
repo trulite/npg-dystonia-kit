@@ -89,7 +89,7 @@ def run_streaming_replay(
     dsp_main = StreamingChannelDSP(fs=fs, mains_hz=mains_hz)
     dsp_co = StreamingChannelDSP(fs=fs, mains_hz=mains_hz)
     bandit = ShamControlledBandit(
-        ["SILENT_SHAM", "VIBZ_GOOD", "SHOKZ_LEFT", "VIBZ_TVR_BAD"],
+        ["SILENT_SHAM", "VIBZ_SHORT_TAP", "VIBZ_DOUBLE_TAP", "VIBZ_TVR_BAD"],
         sham_name="SILENT_SHAM",
         sham_prob=0.20,
         seed=42,
@@ -134,9 +134,9 @@ def run_streaming_replay(
 
         # Optional counterfactual hook: simulate biological relief/TVR while arm is active
         if simulate_vibz_relief and active_arm is not None:
-            if active_arm == "VIBZ_GOOD":
+            if active_arm == "VIBZ_SHORT_TAP":
                 p1 *= 0.55
-            elif active_arm == "SHOKZ_LEFT":
+            elif active_arm == "VIBZ_DOUBLE_TAP":
                 p1 *= 0.65
             elif active_arm == "VIBZ_TVR_BAD":
                 p1 *= 1.40
@@ -173,10 +173,14 @@ def run_streaming_replay(
             bandit_triggers += 1
             flare_cd = refractory_samples
 
-        # 4. Score Active Bandit Trial over 0-4 s (rebound-aware)
+        # 4. Score Active Bandit Trial over 0.15-3.8 s (150 ms buzz-blanking guard
+        #    prevents TPU-conducted VibZ+ motor shake from faking an EMG spike!)
         if active_arm is not None:
             trial_age += 1
-            if trial_age <= int(1.5 * fs):
+            blank_samples = int(0.15 * fs)
+            if trial_age <= blank_samples:
+                pass  # Ignore mechanical motor shake during the 100-150 ms VibZ+ burst
+            elif trial_age <= int(1.5 * fs):
                 early_acc.append(p1)
             elif trial_age <= int(3.8 * fs):
                 late_acc.append(p1)
